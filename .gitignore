@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+.expo/
+web-build/
+coverage/
+
+# Logs
+*.log
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.tsbuildinfo
+
+# Expo native folders (generated)
+mobile/android/
+mobile/ios/

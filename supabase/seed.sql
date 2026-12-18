@@ -1,0 +1,3 @@
+-- Demo data (auth users, rooms, schedules, scans, audit chain) is created by
+-- backend/src/scripts/seed.ts because it needs the Auth admin API.
+-- Run: pnpm --dir backend seed
