@@ -13,7 +13,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, message, actionLabel, onAction }: EmptyStateProps) {
   return (
-    <View className="items-center justify-center px-8 py-14">
+    <View className="flex-1 items-center justify-center px-8 py-14">
       <View className="h-16 w-16 items-center justify-center rounded-full bg-surface">
         <Feather name={icon} size={26} color={colors.inkMuted} />
       </View>
@@ -35,7 +35,7 @@ interface ErrorStateProps {
 
 export function ErrorState({ title, message, onRetry, retryLabel = 'Try again' }: ErrorStateProps) {
   return (
-    <View className="items-center justify-center px-8 py-14">
+    <View className="flex-1 items-center justify-center px-8 py-14">
       <View className="h-16 w-16 items-center justify-center rounded-full bg-overdue-bg">
         <Feather name="alert-circle" size={26} color={colors.overdue} />
       </View>

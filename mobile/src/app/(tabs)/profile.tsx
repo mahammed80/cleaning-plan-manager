@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { API_URL } from '@/lib/config';
 import { roleLabel } from '@/lib/format';
+import { queryClient } from '@/lib/queryClient';
 import { runSync } from '@/lib/sync';
 import { formatClockTime, formatRelativeDateLabel, localDateKey } from '@/lib/time';
 import { useAuthStore } from '@/store/authStore';
@@ -36,6 +37,7 @@ export default function ProfileScreen() {
   const isSyncing = useQueueStore((state) => state.isSyncing);
   const lastSyncedAt = useQueueStore((state) => state.lastSyncedAt);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const mine = items.filter((item) => item.ownerId === user?.id);
   const pendingCount = mine.filter((item) => item.state === 'pending').length;
@@ -48,15 +50,26 @@ export default function ProfileScreen() {
       setSyncMessage("You're offline. Scans stay queued on this device until you reconnect.");
       return;
     }
-    const outcome = await runSync();
-    if (outcome.networkError) {
-      setSyncMessage("Couldn't reach the server. Check your connection and try again.");
-    } else if (outcome.failed > 0 || outcome.photoFailed > 0) {
-      setSyncMessage('Some items need attention. Open History to see what the server rejected.');
-    } else if (outcome.synced + outcome.duplicates > 0) {
-      setSyncMessage('All queued scans are synced.');
-    } else if (pendingCount === 0) {
-      setSyncMessage('Nothing is waiting to sync.');
+    setChecking(true);
+    try {
+      const outcome = await runSync();
+      if (outcome.networkError) {
+        setSyncMessage("Couldn't reach the server. Check your connection and try again.");
+        return;
+      }
+      // A completed check counts as a sync point even when nothing was queued,
+      // and refreshing the cached queries brings today's rooms and history up to date.
+      useQueueStore.getState().setLastSyncedAt(Date.now());
+      void queryClient.invalidateQueries();
+      if (outcome.failed > 0 || outcome.photoFailed > 0) {
+        setSyncMessage('Some items need attention. Open History to see what the server rejected.');
+      } else if (outcome.synced + outcome.duplicates > 0) {
+        setSyncMessage('All queued scans are synced.');
+      } else {
+        setSyncMessage('Everything is up to date.');
+      }
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -102,12 +115,12 @@ export default function ProfileScreen() {
 
         <Text className="mt-7 font-hk-bold text-heading text-ink">Sync</Text>
         <View className="mt-2.5 rounded-card bg-surface p-4">
-          <View className="flex-row items-center justify-between py-2">
+          <View className="flex-row items-center justify-between py-3">
             <Text className="font-hk-medium text-subhead text-ink-muted">Waiting to sync</Text>
             <Text className="font-hk-semibold text-subhead text-ink">{pendingCount}</Text>
           </View>
           <View className="h-px bg-hairline" />
-          <View className="flex-row items-center justify-between py-2">
+          <View className="flex-row items-center justify-between py-3">
             <Text className="font-hk-medium text-subhead text-ink-muted">Needs attention</Text>
             <Text
               className={`font-hk-semibold text-subhead ${failedCount > 0 ? 'text-overdue' : 'text-ink'}`}
@@ -116,7 +129,7 @@ export default function ProfileScreen() {
             </Text>
           </View>
           <View className="h-px bg-hairline" />
-          <View className="flex-row items-center justify-between py-2">
+          <View className="flex-row items-center justify-between py-3">
             <Text className="font-hk-medium text-subhead text-ink-muted">Last synced</Text>
             <Text className="font-hk-semibold text-subhead text-ink">{formatLastSynced(lastSyncedAt)}</Text>
           </View>
@@ -127,8 +140,8 @@ export default function ProfileScreen() {
               variant="secondary"
               size="sm"
               icon={<Feather name="refresh-cw" size={15} color={colors.ink} />}
-              loading={isSyncing}
-              disabled={isSyncing}
+              loading={isSyncing || checking}
+              disabled={isSyncing || checking}
               onPress={() => void handleSyncNow()}
             />
           </View>

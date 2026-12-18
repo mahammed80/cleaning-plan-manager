@@ -64,7 +64,7 @@ export default function SignUpScreen() {
             setName(value);
             if (errors.name) setErrors((current) => ({ ...current, name: null }));
           }}
-          placeholder="Sara Hassan"
+          placeholder="e.g. Sara Hassan"
           autoCapitalize="words"
           autoComplete="name"
           textContentType="name"

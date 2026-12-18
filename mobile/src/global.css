@@ -1,3 +1,13 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Web preview only (native has no DOM inputs): the inputs sit inside styled
+ * TextField frames that draw their own focus border, so hide the browser's
+ * default focus outline on the bare input element.
+ */
+input:focus,
+textarea:focus {
+  outline: none;
+}

@@ -162,7 +162,7 @@ export default function HistoryScreen() {
           ItemSeparatorComponent={() => <View className="h-2.5" />}
           stickySectionHeadersEnabled={false}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 28, flexGrow: 1 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 36, flexGrow: 1 }}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.4}
           refreshControl={

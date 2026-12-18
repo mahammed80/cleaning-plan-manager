@@ -10,7 +10,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States';
 import { useTodayRooms, type RoomView } from '@/hooks/useTodayRooms';
 import { pluralize } from '@/lib/format';
 import { runSync } from '@/lib/sync';
-import { formatDateHeading } from '@/lib/time';
+import { formatClockTime, formatDateHeading } from '@/lib/time';
 import type { TodayStatus } from '@/lib/types';
 import { useAuthStore } from '@/store/authStore';
 import { useNetworkStore } from '@/store/networkStore';
@@ -43,6 +43,7 @@ export default function RoomsScreen() {
   } = useTodayRooms();
 
   const [search, setSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const [floorFilter, setFloorFilter] = useState<'all' | number>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -91,6 +92,42 @@ export default function RoomsScreen() {
     setStatusFilter('all');
   };
 
+  const emptyState =
+    rooms.length === 0
+      ? {
+          icon: 'calendar' as const,
+          title: 'No rooms scheduled today',
+          message: 'Nothing is assigned to you for today. Check back later or ask your supervisor.',
+          actionLabel: undefined,
+        }
+      : statusFilter === 'due'
+        ? {
+            icon: 'clock' as const,
+            title: 'Nothing due right now',
+            message: 'No room is waiting inside its time window right now.',
+            actionLabel: 'Show all rooms',
+          }
+        : statusFilter === 'done'
+          ? {
+              icon: 'check-circle' as const,
+              title: 'Nothing cleaned yet',
+              message: "Scan a room's QR card to record your first cleaning for today.",
+              actionLabel: 'Show all rooms',
+            }
+          : statusFilter === 'overdue'
+            ? {
+                icon: 'shield' as const,
+                title: 'Nothing overdue',
+                message: 'No room has passed its time window without a cleaning.',
+                actionLabel: 'Show all rooms',
+              }
+            : {
+                icon: 'search' as const,
+                title: 'No rooms match',
+                message: 'Try a different search or clear the filters.',
+                actionLabel: 'Clear filters',
+              };
+
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
@@ -126,7 +163,7 @@ export default function RoomsScreen() {
             <View className="mt-2 h-12 w-full rounded-field bg-surface" />
             <View className="h-10 w-full rounded-field bg-surface-muted" />
           </View>
-        ) : (
+        ) : rooms.length > 0 ? (
           <>
             <View className="mt-4 flex-row items-center gap-3">
               <Text className="font-hk-semibold text-small text-ink">
@@ -137,11 +174,15 @@ export default function RoomsScreen() {
               </View>
             </View>
 
-            <View className="mt-4 h-12 flex-row items-center rounded-field bg-surface px-4">
-              <Feather name="search" size={17} color={colors.inkFaint} />
+            <View
+              className={`mt-4 h-12 flex-row items-center rounded-field border-[1.5px] bg-surface px-4 ${searchFocused ? 'border-accent' : 'border-transparent'}`}
+            >
+              <Feather name="search" size={17} color={searchFocused ? colors.accent : colors.inkFaint} />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
                 placeholder="Search rooms or floors"
                 placeholderTextColor={colors.inkFaint}
                 selectionColor={colors.accent}
@@ -191,7 +232,7 @@ export default function RoomsScreen() {
               })}
             </View>
           </>
-        )}
+        ) : null}
       </View>
 
       {isInitialLoading ? (
@@ -217,7 +258,7 @@ export default function RoomsScreen() {
           renderItem={({ item }) => <RoomCard room={item} />}
           ItemSeparatorComponent={() => <View className="h-2.5" />}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28, flexGrow: 1 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 36, flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
@@ -247,56 +288,50 @@ export default function RoomsScreen() {
                 <Banner tone="pending" icon="cloud-off" message="Showing your saved schedule from earlier." />
               ) : null}
 
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8, paddingRight: 8 }}
-              >
-                {[{ key: 'all' as const, label: 'All floors' }, ...floors.map((floor) => ({ key: floor, label: `Floor ${floor}` }))].map(
-                  (chip) => {
-                    const active = floorFilter === chip.key;
-                    return (
-                      <Pressable
-                        key={String(chip.key)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        onPress={() => setFloorFilter(chip.key)}
-                        className={`h-9 items-center justify-center rounded-chip px-4 active:opacity-80 ${active ? 'bg-accent' : 'bg-surface'}`}
-                      >
-                        <Text
-                          className={`font-hk-semibold text-small ${active ? 'text-on-accent' : 'text-ink-muted'}`}
+              {rooms.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+                >
+                  {[{ key: 'all' as const, label: 'All floors' }, ...floors.map((floor) => ({ key: floor, label: `Floor ${floor}` }))].map(
+                    (chip) => {
+                      const active = floorFilter === chip.key;
+                      return (
+                        <Pressable
+                          key={String(chip.key)}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: active }}
+                          onPress={() => setFloorFilter(chip.key)}
+                          className={`h-9 items-center justify-center rounded-chip px-4 active:opacity-80 ${active ? 'bg-accent' : 'bg-surface'}`}
                         >
-                          {chip.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  },
-                )}
-              </ScrollView>
+                          <Text
+                            className={`font-hk-semibold text-small ${active ? 'text-on-accent' : 'text-ink-muted'}`}
+                          >
+                            {chip.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    },
+                  )}
+                </ScrollView>
+              ) : null}
 
-              {isFromSnapshot && snapshotSavedAt ? (
+              {rooms.length > 0 && isFromSnapshot && snapshotSavedAt ? (
                 <Text className="font-hk text-label text-ink-faint">
-                  Saved schedule from {new Date(snapshotSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  Saved schedule from {formatClockTime(new Date(snapshotSavedAt).toISOString())}
                 </Text>
               ) : null}
             </View>
           }
           ListEmptyComponent={
-            rooms.length === 0 ? (
-              <EmptyState
-                icon="calendar"
-                title="No rooms scheduled today"
-                message="Nothing is assigned to you for today. Check back later or ask your supervisor."
-              />
-            ) : (
-              <EmptyState
-                icon="search"
-                title="No rooms match"
-                message="Try a different search or clear the filters."
-                actionLabel="Clear filters"
-                onAction={clearFilters}
-              />
-            )
+            <EmptyState
+              icon={emptyState.icon}
+              title={emptyState.title}
+              message={emptyState.message}
+              actionLabel={emptyState.actionLabel}
+              onAction={emptyState.actionLabel ? clearFilters : undefined}
+            />
           }
         />
       )}

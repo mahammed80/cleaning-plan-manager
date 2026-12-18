@@ -124,11 +124,15 @@ export default function ScanScreen() {
           )
         ) : permission ? (
           <View className="flex-1 items-center justify-center px-7">
-            <View className="h-14 w-14 items-center justify-center rounded-full bg-white/10">
-              <Feather name="camera" size={24} color="#FFFFFF" />
+            <View className="h-[72px] w-[72px] items-center justify-center rounded-[20px] bg-white/[0.06]">
+              <View className="absolute left-2 top-2 h-6 w-6 rounded-tl-[10px] border-l-[2.5px] border-t-[2.5px] border-white/80" />
+              <View className="absolute right-2 top-2 h-6 w-6 rounded-tr-[10px] border-r-[2.5px] border-t-[2.5px] border-white/80" />
+              <View className="absolute bottom-2 left-2 h-6 w-6 rounded-bl-[10px] border-b-[2.5px] border-l-[2.5px] border-white/80" />
+              <View className="absolute bottom-2 right-2 h-6 w-6 rounded-br-[10px] border-b-[2.5px] border-r-[2.5px] border-white/80" />
+              <Feather name="camera" size={26} color="#FFFFFF" />
             </View>
-            <Text className="mt-4 text-center font-hk-bold text-heading text-white">Camera access needed</Text>
-            <Text className="mt-1.5 text-center font-hk text-body text-white/70">
+            <Text className="mt-5 text-center font-hk-bold text-heading text-white">Camera access needed</Text>
+            <Text className="mt-1.5 max-w-[280px] text-center font-hk text-body text-white/70">
               Allow camera access to scan the QR card on each room door.
             </Text>
             <Button
@@ -136,7 +140,7 @@ export default function ScanScreen() {
               onPress={() => void handleEnableCamera()}
               loading={requesting}
               fullWidth={false}
-              style={{ marginTop: 20 }}
+              style={{ marginTop: 22 }}
             />
           </View>
         ) : (
@@ -204,14 +208,14 @@ export default function ScanScreen() {
         ) : null}
       </View>
 
-      <View className="flex-row items-center justify-between px-5 py-4">
-        <View className="flex-row items-center gap-2">
+      <View className="flex-row items-center justify-between gap-3 px-5 py-4">
+        <View className="flex-1 flex-row items-center gap-2">
           <Feather
             name={overdueRooms > 0 ? 'alert-circle' : 'check-circle'}
             size={15}
             color={overdueRooms > 0 ? colors.overdue : colors.inkMuted}
           />
-          <Text className="font-hk-medium text-small text-ink-muted">
+          <Text className="flex-1 font-hk-medium text-small text-ink-muted" numberOfLines={1}>
             {rooms.length === 0
               ? 'No rooms scheduled today'
               : remainingRooms === 0
@@ -219,11 +223,14 @@ export default function ScanScreen() {
                 : `${remainingRooms} ${remainingRooms === 1 ? 'room' : 'rooms'} left today`}
           </Text>
         </View>
-        {pendingCount > 0 ? (
-          <Text className="font-hk-semibold text-small text-pending">
-            {pendingCount} pending sync
-          </Text>
-        ) : null}
+        <View className="flex-row items-center gap-3">
+          {overdueRooms > 0 ? (
+            <Text className="font-hk-semibold text-small text-overdue">{overdueRooms} overdue</Text>
+          ) : null}
+          {pendingCount > 0 ? (
+            <Text className="font-hk-semibold text-small text-pending">{pendingCount} pending sync</Text>
+          ) : null}
+        </View>
       </View>
     </SafeAreaView>
   );

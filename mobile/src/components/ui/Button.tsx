@@ -57,18 +57,16 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
-      className={`flex-row items-center justify-center rounded-field ${heightClass} ${CONTAINER[variant]} ${fullWidth ? 'w-full' : 'self-start'} ${isDisabled && !loading ? 'opacity-50' : ''}`}
+      className={`flex-row items-center justify-center gap-2 rounded-field ${heightClass} ${CONTAINER[variant]} ${fullWidth ? 'w-full' : 'self-center'} ${isDisabled && !loading ? 'opacity-50' : ''}`}
       style={style}
       {...rest}
     >
       {loading ? (
         <ActivityIndicator size="small" color={SPINNER[variant]} />
-      ) : (
-        <View className="flex-row items-center justify-center gap-2">
-          {icon ? <View className="items-center justify-center">{icon}</View> : null}
-          <Text className={`${weightClass} ${textSize} ${LABEL[variant]}`}>{label}</Text>
-        </View>
-      )}
+      ) : icon ? (
+        <View className="items-center justify-center">{icon}</View>
+      ) : null}
+      <Text className={`${weightClass} ${textSize} ${LABEL[variant]}`}>{label}</Text>
     </Pressable>
   );
 }
