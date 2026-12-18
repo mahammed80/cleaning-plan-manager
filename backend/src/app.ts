@@ -10,6 +10,7 @@ import { authRoutes } from './routes/auth.routes.js';
 import { reportsRoutes } from './routes/reports.routes.js';
 import { roomsRoutes } from './routes/rooms.routes.js';
 import { scansRoutes } from './routes/scans.routes.js';
+import { staffRoutes } from './routes/staff.routes.js';
 
 export interface BuildAppOptions {
   config?: AppConfig;
@@ -30,6 +31,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     origin: config.CORS_ORIGIN === '*' ? true : config.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    // Lets the admin dashboard read the export filename from proof downloads.
+    exposedHeaders: ['Content-Disposition'],
   });
   await app.register(rateLimit, { global: false });
   await app.register(multipart, {
@@ -50,6 +53,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   roomsRoutes(app, ctx);
   scansRoutes(app, ctx);
   reportsRoutes(app, ctx);
+  staffRoutes(app, ctx);
 
   return app;
 }

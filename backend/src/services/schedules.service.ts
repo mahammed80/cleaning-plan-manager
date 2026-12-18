@@ -118,11 +118,15 @@ export async function updateSchedule(
   }
 
   const frequency = input.frequency ?? existing.frequency;
-  let days: number[] | null = input.days_of_week ?? null;
+  let days: number[] | null;
   if (frequency === 'daily') {
     days = ALL_DAYS;
-  } else if (days === null && existing.frequency === 'daily') {
-    days = ALL_DAYS;
+  } else {
+    // Weekly: keep the stored days when the PATCH does not send new ones
+    // (e.g. deactivating); a daily schedule switching to weekly defaults to all days.
+    days =
+      input.days_of_week ??
+      (existing.frequency === 'weekly' ? [...(existing.days_of_week ?? [])].map(Number) : ALL_DAYS);
   }
   if (frequency === 'weekly' && (!days || days.length === 0)) {
     throw AppError.badRequest('Weekly schedules need at least one day of the week.');

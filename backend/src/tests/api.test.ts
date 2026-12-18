@@ -265,12 +265,30 @@ describe('role-based access', () => {
     expectErrorEnvelope(await call('GET', '/reports/overdue', { token: saraToken }), 403);
     expectErrorEnvelope(await call('GET', '/reports/proof?format=csv', { token: saraToken }), 403);
     expectErrorEnvelope(await call('GET', '/audit/verify', { token: saraToken }), 403);
+    expectErrorEnvelope(await call('GET', '/staff', { token: saraToken }), 403);
   });
 
   it('requires a bearer token on protected routes', async () => {
     expectErrorEnvelope(await call('GET', '/rooms/my'), 401);
     expectErrorEnvelope(await call('GET', '/scans/my'), 401);
     expectErrorEnvelope(await call('POST', '/scans', { body: {} }), 401);
+    expectErrorEnvelope(await call('GET', '/staff'), 401);
+  });
+
+  it('lets admins list cleaning staff for schedule assignment', async () => {
+    const res = await call('GET', '/staff', { token: adminToken });
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.json.data)).toBe(true);
+    const emails = res.json.data.map((member: any) => member.email);
+    expect(emails).toContain(sara.email);
+    expect(emails).toContain(omar.email);
+    expect(emails).not.toContain(admin.email);
+    for (const member of res.json.data) {
+      expect(Object.keys(member).sort()).toEqual(['email', 'id', 'name', 'role']);
+      expect(member.role).toBe('staff');
+    }
+    const names = res.json.data.map((member: any) => member.name);
+    expect(names).toEqual([...names].sort((a: string, b: string) => a.localeCompare(b)));
   });
 
   it('lets admins list every room with QR tokens and active schedules', async () => {
@@ -393,6 +411,39 @@ describe('rooms & schedules', () => {
     });
     expect(restored.status).toBe(200);
     expect(restored.json.schedule).toMatchObject({ is_active: true, assigned_to: saraId, window_start: '00:00', window_end: '23:59' });
+  });
+
+  it('updates a weekly schedule partially without resending its days', async () => {
+    const rooms = await call('GET', '/rooms', { token: adminToken });
+    const serverRoom = rooms.json.data.find((room: any) => room.name === 'Server Room 1F');
+    expect(serverRoom?.active_schedule?.frequency).toBe('weekly');
+    const scheduleId = serverRoom.active_schedule.id;
+    const days = serverRoom.active_schedule.days_of_week;
+
+    const deactivated = await call('PATCH', `/schedules/${scheduleId}`, {
+      token: adminToken,
+      body: { is_active: false },
+    });
+    expect(deactivated.status).toBe(200);
+    expect(deactivated.json.schedule).toMatchObject({
+      is_active: false,
+      frequency: 'weekly',
+      days_of_week: days,
+      assigned_to: serverRoom.active_schedule.assigned_to,
+    });
+
+    const reactivated = await call('PATCH', `/schedules/${scheduleId}`, {
+      token: adminToken,
+      body: { is_active: true, window_start: '16:00', window_end: '17:00' },
+    });
+    expect(reactivated.status).toBe(200);
+    expect(reactivated.json.schedule).toMatchObject({
+      is_active: true,
+      frequency: 'weekly',
+      days_of_week: days,
+      window_start: '16:00',
+      window_end: '17:00',
+    });
   });
 
   it('validates schedule updates', async () => {
@@ -895,8 +946,13 @@ describe('proof trail, reports & audit', () => {
     expect(res.json.valid).toBe(true);
     expect(res.json.broken_at_id).toBeNull();
     expect(res.json.reason).toBeNull();
-    // 90 seeded scans + Lab + Omar room + Batch Room (the duplicate retry adds nothing).
-    expect(res.json.entries_checked).toBe(93);
+    // The seeded scan count depends on how many of today's windows have completed
+    // when the suite runs, so compare against the actual audit_log row count
+    // (seeded week + Lab + Omar room + Batch Room; the duplicate retry adds nothing).
+    const { count, error } = await ctx.db.from('audit_log').select('*', { count: 'exact', head: true });
+    expect(error).toBeNull();
+    expect(res.json.entries_checked).toBe(count);
+    expect(res.json.entries_checked).toBeGreaterThanOrEqual(82);
     expect(res.json.head).not.toBeNull();
     // Audit ids come from an identity sequence, so they are monotonic but not necessarily contiguous.
     expect(res.json.head.last_audit_id).toBeGreaterThanOrEqual(res.json.entries_checked);

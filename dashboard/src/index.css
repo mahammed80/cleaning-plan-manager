@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens mirror mobile/tailwind.config.js: warm paper canvas, paper-white
+ * surfaces, deep pine accent, status colours reserved strictly for meaning.
+ */
+@theme {
+  --color-canvas: #f3f1ec;
+  --color-surface: #fbfaf7;
+  --color-surface-muted: #eae6dd;
+  --color-ink: #1b2422;
+  --color-ink-muted: #57615e;
+  --color-ink-faint: #7f8884;
+  --color-hairline: #ddd8cd;
+  --color-accent: #0e5a4e;
+  --color-accent-pressed: #0a463d;
+  --color-accent-soft: #deeae5;
+  --color-accent-ink: #0b4a40;
+  --color-on-accent: #fbfaf7;
+
+  --color-done: #1f6b4f;
+  --color-done-bg: #ddede4;
+  --color-due: #8a5a12;
+  --color-due-bg: #f5e8d0;
+  --color-overdue: #a33a2b;
+  --color-overdue-bg: #f7e1dc;
+  --color-pending: #3c5675;
+  --color-pending-bg: #e1e8f0;
+
+  --font-sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+
+  --radius-card: 20px;
+  --radius-field: 14px;
+  --radius-chip: 999px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  [role='button']:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Printable QR cards: the sheet only exists in print, replacing the app chrome. */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  .app-chrome,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+
+  .qr-print-sheet {
+    display: block !important;
+  }
+
+  .qr-print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Fastify REST API for the Cleaning Plan Manager (mobile app + future admin dashboard)",
+  "description": "Fastify REST API for the Cleaning Plan Manager (mobile app + admin dashboard)",
   "engines": {
     "node": ">=20"
   },

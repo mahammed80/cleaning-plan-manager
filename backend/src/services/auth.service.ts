@@ -113,3 +113,16 @@ export async function getMe(ctx: BackendContext, userId: string): Promise<UserDT
   const profile = await getProfileById(ctx, userId);
   return toUserDTO(profile);
 }
+
+/** Admin listing of cleaning-staff profiles, for schedule assignment. */
+export async function listStaff(ctx: BackendContext): Promise<UserDTO[]> {
+  const { data, error } = await ctx.db
+    .from('profiles')
+    .select('*')
+    .eq('role', 'staff')
+    .order('name', { ascending: true });
+  if (error) {
+    throw AppError.internal('Could not load staff.');
+  }
+  return ((data ?? []) as ProfileRow[]).map(toUserDTO);
+}

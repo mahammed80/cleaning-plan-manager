@@ -7,7 +7,7 @@ Fastify 5 + TypeScript REST API for the Cleaning Plan Manager. Validates every r
 ```bash
 pnpm install
 cp .env.example .env    # fill in your Supabase project URL and keys
-pnpm seed               # demo accounts, rooms, schedules, 90 scans, QR cards
+pnpm seed               # demo accounts, rooms, schedules, one week of scans, QR cards
 pnpm dev                # http://0.0.0.0:3000
 ```
 
@@ -74,6 +74,7 @@ Protected routes require `Authorization: Bearer <access_token>` from `POST /auth
 | --- | --- | --- |
 | `GET /rooms/my` | user | Today's rooms assigned to the caller: `{ date, timezone, generated_at, rooms: [{ room: { id, name, floor }, schedule: { id, frequency, window_start, window_end }, status: "due" \| "done" \| "overdue", scan }] }`. Only schedules expected today are included; `qr_token` is never exposed here. |
 | `GET /rooms` | admin | `{ data: Room[] }` — every room with `qr_token`, `is_active` and `active_schedule` (with assignee). |
+| `GET /staff` | admin | `{ data: User[] }` — cleaning-staff profiles (`id`, `name`, `email`, `role`), ordered by name, for the dashboard's schedule assignment picker. |
 | `POST /rooms` | admin | `{ name, floor }` → `201 { room }` with a random 32-hex `qr_token`. |
 | `PATCH /rooms/:id` | admin | `{ name?, floor?, is_active?, regenerate_qr? }` → `{ room }`. `regenerate_qr: true` issues a new token. |
 | `POST /rooms/:id/schedules` | admin | `{ assigned_to, frequency: "daily" \| "weekly", days_of_week?, window_start, window_end }` → `201 { schedule }`. Replaces the room's active schedule atomically (one active schedule per room). Daily schedules always run all 7 days. |
@@ -140,7 +141,7 @@ src/
   plugins/
     auth.ts              requireAuth / requireAdmin (JWT signature via Supabase + claim check)
     error-handler.ts     AppError / ZodError / Fastify errors → { statusCode, error, message }
-  routes/                auth, rooms (includes schedules), scans, reports (includes audit)
+  routes/                auth, rooms (includes schedules), scans, reports (includes audit), staff
   services/              auth, rooms, schedules, scans, reports, audit + mappers
   lib/
     context.ts           Supabase service-role + anon clients
@@ -156,7 +157,7 @@ src/
   tests/
     global-setup.ts      reseeds the configured project before the suite
     unit.test.ts         time helpers, hash chain logic (valid, tampered, broken link, truncated tail)
-    api.test.ts          51 HTTP integration tests against real Auth, Postgres, RLS and Storage
+    api.test.ts          45 HTTP integration tests against real Auth, Postgres, RLS and Storage
 ```
 
 ### QR payload
